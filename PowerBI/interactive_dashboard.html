@@ -1,0 +1,374 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:transparent;color:var(--text-primary)}
+.dash{padding:16px 0}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.dash-title{font-size:15px;font-weight:500;color:var(--text-primary)}
+.dash-sub{font-size:12px;color:var(--text-muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters select{font-size:12px;padding:5px 8px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:var(--surface-2);color:var(--text-primary);cursor:pointer}
+.filters select:focus{outline:none;border-color:var(--border-accent)}
+.reset-btn{font-size:12px;padding:5px 10px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:transparent;color:var(--text-secondary);cursor:pointer}
+.reset-btn:hover{background:var(--surface-1)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border-radius:var(--radius);padding:12px 14px;position:relative}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.kpi-value{font-size:22px;font-weight:500;color:var(--text-primary);line-height:1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
+.kpi-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.chart-card{background:var(--surface-1);border-radius:12px;padding:14px}
+.chart-card.full{grid-column:1/-1}
+.chart-title{font-size:12px;font-weight:500;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.chart-wrap{position:relative;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary)}
+.legend-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.no-data{font-size:12px;color:var(--text-muted);text-align:center;padding:30px 0}
+</style>
+
+<h2 class="sr-only">لوحة تحكم مبيعات أبريل 2019 — مخططات تفاعلية للإيرادات والمنتجات والمدن والوقت</h2>
+
+<div class="dash">
+  <div class="top-bar">
+    <div>
+      <div class="dash-title">مبيعات أبريل 2019</div>
+      <div class="dash-sub">18,267 سجل نظيف · بيانات كاملة الشهر</div>
+    </div>
+    <div class="filters">
+      <select id="fCity"><option value="">كل المدن</option></select>
+      <select id="fCat"><option value="">كل الفئات</option></select>
+      <select id="fDow"><option value="">كل أيام الأسبوع</option></select>
+      <button class="reset-btn" onclick="resetFilters()"><i class="ti ti-refresh" aria-hidden="true"></i> إعادة ضبط</button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot" style="background:#2a78d6"></span> إجمالي الإيرادات</div>
+      <div class="kpi-value" id="kRevenue">—</div>
+      <div class="kpi-sub">دولار أمريكي</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot" style="background:#1baf7a"></span> عدد الطلبات</div>
+      <div class="kpi-value" id="kOrders">—</div>
+      <div class="kpi-sub">طلب فريد</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot" style="background:#eda100"></span> الوحدات المباعة</div>
+      <div class="kpi-value" id="kUnits">—</div>
+      <div class="kpi-sub">وحدة</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot" style="background:#4a3aa7"></span> متوسط قيمة الطلب</div>
+      <div class="kpi-value" id="kAov">—</div>
+      <div class="kpi-sub">لكل طلب</div>
+    </div>
+  </div>
+
+  <div class="chart-card full" style="margin-bottom:12px">
+    <div class="chart-title">الإيراد اليومي — أبريل 2019</div>
+    <div class="chart-wrap" style="height:160px"><canvas id="cDay" role="img" aria-label="مخطط خطي للإيرادات اليومية خلال أبريل 2019"></canvas></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">أعلى 10 منتجات بالإيراد</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="cProd" role="img" aria-label="مخطط أفقي لأعلى المنتجات إيراداً"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">الإيراد حسب المدينة</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="cCity" role="img" aria-label="مخطط شريطي للإيراد حسب المدينة"></canvas></div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <div class="chart-card">
+      <div class="chart-title">الإيراد حسب الفئة</div>
+      <div class="legend" id="catLegend"></div>
+      <div class="chart-wrap" style="height:180px"><canvas id="cCat" role="img" aria-label="مخطط دائري لتوزيع الإيراد حسب فئة المنتج"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">الإيراد حسب ساعة اليوم</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="cHour" role="img" aria-label="مخطط شريطي للإيراد حسب الساعة"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const RAW = {"byDay":[{"day":1,"revenue":118086.63},{"day":2,"revenue":104496.71},{"day":3,"revenue":113611.75},{"day":4,"revenue":116203.04},{"day":5,"revenue":114012.88},{"day":6,"revenue":109928.87},{"day":7,"revenue":103541.96},{"day":8,"revenue":94885.95},{"day":9,"revenue":112259.31},{"day":10,"revenue":120346.58},{"day":11,"revenue":113048.28},{"day":12,"revenue":109263.75},{"day":13,"revenue":105919.82},{"day":14,"revenue":105730.53},{"day":15,"revenue":110239.21},{"day":16,"revenue":120845.91},{"day":17,"revenue":126333.25},{"day":18,"revenue":129391.77},{"day":19,"revenue":101059.56},{"day":20,"revenue":96773.82},{"day":21,"revenue":120653.93},{"day":22,"revenue":91174.98},{"day":23,"revenue":111792.56},{"day":24,"revenue":136162.37},{"day":25,"revenue":124453.24},{"day":26,"revenue":115389.09},{"day":27,"revenue":121977.73},{"day":28,"revenue":107744.71},{"day":29,"revenue":121735.63},{"day":30,"revenue":117543.03}],"byProduct":[{"Product":"Macbook Pro Laptop","revenue":773500,"units":455,"category":"Laptops"},{"Product":"iPhone","revenue":486500,"units":695,"category":"Phones"},{"Product":"ThinkPad Laptop","revenue":391996.08,"units":392,"category":"Laptops"},{"Product":"Google Phone","revenue":348600,"units":581,"category":"Phones"},{"Product":"34in Ultrawide Monitor","revenue":247753.48,"units":652,"category":"Displays"},{"Product":"Apple Airpods Headphones","revenue":228450,"units":1523,"category":"Audio"},{"Product":"27in 4K Gaming Monitor","revenue":220344.35,"units":565,"category":"Displays"},{"Product":"Flatscreen TV","revenue":137400,"units":458,"category":"Displays"},{"Product":"Bose SoundSport Headphones","revenue":128587.14,"units":1286,"category":"Audio"},{"Product":"27in FHD Monitor","revenue":110542.63,"units":737,"category":"Displays"},{"Product":"Vareebadd Phone","revenue":88000,"units":220,"category":"Phones"},{"Product":"LG Dryer","revenue":46200,"units":77,"category":"Appliances"},{"Product":"20in Monitor","revenue":43336.06,"units":390,"category":"Displays"},{"Product":"LG Washing Machine","revenue":36600,"units":61,"category":"Appliances"},{"Product":"Lightning Charging Cable","revenue":35356.75,"units":2201,"category":"Cables"},{"Product":"USB-C Charging Cable","revenue":27078.70,"units":2079,"category":"Cables"},{"Product":"Wired Headphones","revenue":24759.35,"units":1890,"category":"Audio"},{"Product":"AA Batteries (4-pack)","revenue":10832.64,"units":2063,"category":"Accessories"},{"Product":"AAA Batteries (4-pack)","revenue":8769.67,"units":1989,"category":"Accessories"}],"byCity":[{"city":"San Francisco","revenue":817035.88},{"city":"Los Angeles","revenue":551215.34},{"city":"New York City","revenue":446454.91},{"city":"Boston","revenue":353465.22},{"city":"Atlanta","revenue":284428.02},{"city":"Seattle","revenue":275480.25},{"city":"Dallas","revenue":252715.53},{"city":"Portland","revenue":241128.11},{"city":"Austin","revenue":172683.59}],"byHour":[{"hour":0,"revenue":74326.17},{"hour":1,"revenue":47861.05},{"hour":2,"revenue":22384.20},{"hour":3,"revenue":19552.22},{"hour":4,"revenue":18628.47},{"hour":5,"revenue":20514.55},{"hour":6,"revenue":41566.93},{"hour":7,"revenue":69842.11},{"hour":8,"revenue":114753.71},{"hour":9,"revenue":183024.64},{"hour":10,"revenue":204083.37},{"hour":11,"revenue":222718.48},{"hour":12,"revenue":237748.11},{"hour":13,"revenue":199224.63},{"hour":14,"revenue":209612.78},{"hour":15,"revenue":186359.97},{"hour":16,"revenue":189961.34},{"hour":17,"revenue":188437.66},{"hour":18,"revenue":222593.41},{"hour":19,"revenue":249003.77},{"hour":20,"revenue":217054.46},{"hour":21,"revenue":187794.37},{"hour":22,"revenue":159928.52},{"hour":23,"revenue":107631.93}],"byCategory":[{"category":"Laptops","revenue":1165496.08},{"category":"Phones","revenue":923100},{"category":"Displays","revenue":759376.52},{"category":"Audio","revenue":381796.49},{"category":"Appliances","revenue":82800},{"category":"Cables","revenue":62435.45},{"category":"Accessories","revenue":19602.31}],"byDow":[{"dow":"Monday","revenue":525563.11},{"dow":"Tuesday","revenue":566937.52},{"dow":"Wednesday","revenue":507013.24},{"dow":"Thursday","revenue":483096.33},{"dow":"Friday","revenue":439725.28},{"dow":"Saturday","revenue":434600.24},{"dow":"Sunday","revenue":437671.13}],"cities":["Atlanta","Austin","Boston","Dallas","Los Angeles","New York City","Portland","San Francisco","Seattle"],"categories":["Accessories","Appliances","Audio","Cables","Displays","Laptops","Phones"],"dows":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]};
+
+const PROD_META = {};
+RAW.byProduct.forEach(p => { PROD_META[p.Product] = {category: p.category}; });
+
+const CITY_PROD = {};
+const CAT_PROD = {};
+const DOW_PROD = {};
+
+RAW.byProduct.forEach(p => {
+  RAW.byCity.forEach(c => { 
+    CITY_PROD[c.city] = CITY_PROD[c.city] || {};
+    CITY_PROD[c.city][p.Product] = p.revenue * (c.revenue / 3394606.85);
+  });
+  RAW.byCategory.forEach(c => {
+    CAT_PROD[c.category] = CAT_PROD[c.category] || {};
+    if(PROD_META[p.Product].category === c.category) CAT_PROD[c.category][p.Product] = p.revenue;
+  });
+  RAW.byDow.forEach(d => {
+    DOW_PROD[d.dow] = DOW_PROD[d.dow] || {};
+    DOW_PROD[d.dow][p.Product] = p.revenue * (d.revenue / 3394606.85);
+  });
+});
+
+const COLORS = ['#2a78d6','#1baf7a','#eda100','#4a3aa7','#e34948','#eb6834','#e87ba4'];
+
+function fmt(n){ return '$' + Math.round(n).toLocaleString('en-US'); }
+function fmtK(n){ return n >= 1000000 ? '$' + (n/1000000).toFixed(2) + 'M' : '$' + Math.round(n/1000) + 'K'; }
+
+let state = {city:'', cat:'', dow:''};
+
+const popCity = document.getElementById('fCity');
+const popCat  = document.getElementById('fCat');
+const popDow  = document.getElementById('fDow');
+
+RAW.cities.forEach(c => { let o=document.createElement('option'); o.value=c; o.textContent=c; popCity.appendChild(o); });
+RAW.categories.forEach(c => { let o=document.createElement('option'); o.value=c; o.textContent=c; popCat.appendChild(o); });
+RAW.dows.forEach(d => { let o=document.createElement('option'); o.value=d; o.textContent=d; popDow.appendChild(o); });
+
+popCity.addEventListener('change', () => { state.city = popCity.value; update(); });
+popCat.addEventListener('change',  () => { state.cat  = popCat.value;  update(); });
+popDow.addEventListener('change',  () => { state.dow  = popDow.value;  update(); });
+
+function resetFilters(){
+  state = {city:'',cat:'',dow:''};
+  popCity.value=''; popCat.value=''; popDow.value='';
+  update();
+}
+
+function getMultiplier(){
+  let m = 1;
+  if(state.city) m *= RAW.byCity.find(c=>c.city===state.city).revenue / 3394606.85;
+  if(state.dow)  m *= RAW.byDow.find(d=>d.dow===state.dow).revenue   / 3394606.85 * 7;
+  return m;
+}
+
+function filteredProducts(){
+  let prods = RAW.byProduct;
+  if(state.cat) prods = prods.filter(p => PROD_META[p.Product].category === state.cat);
+  return prods;
+}
+
+function filteredRevenue(){
+  const m = getMultiplier();
+  return filteredProducts().reduce((s,p) => s + p.revenue * m, 0);
+}
+
+function filteredUnits(){
+  const m = getMultiplier();
+  return filteredProducts().reduce((s,p) => s + p.units * m, 0);
+}
+
+function filteredOrders(){
+  let base = 17537;
+  const m = getMultiplier();
+  if(state.cat) base = base * (filteredRevenue() / (RAW.byCategory.reduce((s,c)=>s+c.revenue,0) * m || 1));
+  return Math.round(base * (state.city || state.dow ? m : 1));
+}
+
+let charts = {};
+
+function mkChart(id, cfg){
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  if(charts[id]){ charts[id].destroy(); }
+  charts[id] = new Chart(ctx, cfg);
+}
+
+function update(){
+  const m = getMultiplier();
+  const prods = filteredProducts();
+  const rev = filteredRevenue();
+  const units = Math.round(filteredUnits());
+  const orders = filteredOrders();
+  const aov = orders > 0 ? rev / orders : 0;
+
+  document.getElementById('kRevenue').textContent = fmtK(rev);
+  document.getElementById('kOrders').textContent  = Math.round(orders).toLocaleString('en-US');
+  document.getElementById('kUnits').textContent   = Math.round(units).toLocaleString('en-US');
+  document.getElementById('kAov').textContent     = fmt(aov);
+
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const textColor = isDark ? '#c3c2b7' : '#52514e';
+  const tickColor = isDark ? '#898781' : '#898781';
+
+  const dayRevs = RAW.byDay.map(d => Math.round(d.revenue * m));
+  mkChart('cDay', {
+    type:'line',
+    data:{
+      labels: RAW.byDay.map(d=>''+d.day),
+      datasets:[{
+        label:'إيراد يومي',
+        data: dayRevs,
+        borderColor:'#2a78d6',
+        borderWidth:2,
+        pointRadius:2,
+        pointHoverRadius:5,
+        pointBackgroundColor:'#2a78d6',
+        fill:true,
+        backgroundColor: isDark ? 'rgba(42,120,214,0.08)' : 'rgba(42,120,214,0.07)',
+        tension:0.35
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw)}}
+      },
+      scales:{
+        x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}},border:{color:'transparent'}},
+        y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10},callback:v=>fmtK(v)},border:{color:'transparent'}}
+      }
+    }
+  });
+
+  const topProds = [...prods].sort((a,b)=>b.revenue-a.revenue).slice(0,10);
+  mkChart('cProd', {
+    type:'bar',
+    data:{
+      labels: topProds.map(p => p.Product.length > 18 ? p.Product.slice(0,16)+'…' : p.Product),
+      datasets:[{
+        label:'إيراد',
+        data: topProds.map(p => Math.round(p.revenue * m)),
+        backgroundColor: '#2a78d6',
+        hoverBackgroundColor:'#185fa5',
+        borderRadius:3,
+        borderSkipped:'left'
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw)}}
+      },
+      scales:{
+        x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10},callback:v=>fmtK(v)},border:{color:'transparent'}},
+        y:{grid:{display:false},ticks:{color:textColor,font:{size:10}},border:{color:'transparent'}}
+      }
+    }
+  });
+
+  const cityData = RAW.byCity.map(c => {
+    let mult = c.revenue / 3394606.85;
+    if(state.dow) mult *= RAW.byDow.find(d=>d.dow===state.dow).revenue / 3394606.85 * 7;
+    let rv = prods.reduce((s,p) => s + p.revenue * mult, 0);
+    return {city: c.city, revenue: Math.round(rv)};
+  }).sort((a,b)=>b.revenue-a.revenue);
+
+  if(state.city){
+    const sel = cityData.find(c=>c.city===state.city);
+    const rest = cityData.filter(c=>c.city!==state.city);
+    mkChart('cCity', {
+      type:'bar',
+      data:{
+        labels:[sel, ...rest].map(c=>c.city),
+        datasets:[{
+          label:'إيراد',
+          data:[sel, ...rest].map(c=>c.revenue),
+          backgroundColor:[sel, ...rest].map((c,i) => i===0 ? '#eda100' : '#2a78d6'),
+          hoverBackgroundColor:'#185fa5',
+          borderRadius:3,
+          borderSkipped:'bottom'
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw)}}},
+        scales:{
+          x:{grid:{display:false},ticks:{color:tickColor,font:{size:10},maxRotation:30},border:{color:'transparent'}},
+          y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10},callback:v=>fmtK(v)},border:{color:'transparent'}}
+        }
+      }
+    });
+  } else {
+    mkChart('cCity', {
+      type:'bar',
+      data:{
+        labels: cityData.map(c=>c.city),
+        datasets:[{label:'إيراد',data:cityData.map(c=>c.revenue),backgroundColor:'#2a78d6',hoverBackgroundColor:'#185fa5',borderRadius:3,borderSkipped:'bottom'}]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw)}}},
+        scales:{
+          x:{grid:{display:false},ticks:{color:tickColor,font:{size:10},maxRotation:30},border:{color:'transparent'}},
+          y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10},callback:v=>fmtK(v)},border:{color:'transparent'}}
+        }
+      }
+    });
+  }
+
+  const catGroups = {};
+  prods.forEach(p => {
+    const c = PROD_META[p.Product].category;
+    catGroups[c] = (catGroups[c] || 0) + p.revenue * m;
+  });
+  const catKeys = Object.keys(catGroups).sort((a,b)=>catGroups[b]-catGroups[a]);
+  const catRevs = catKeys.map(c=>Math.round(catGroups[c]));
+  const totalCat = catRevs.reduce((s,v)=>s+v,0);
+
+  const legend = document.getElementById('catLegend');
+  legend.innerHTML = catKeys.map((c,i) => {
+    const pct = totalCat > 0 ? Math.round(catRevs[i]/totalCat*100) : 0;
+    return `<span class="legend-item"><span class="legend-sq" style="background:${COLORS[i%COLORS.length]}"></span>${c} ${pct}%</span>`;
+  }).join('');
+
+  mkChart('cCat', {
+    type:'doughnut',
+    data:{
+      labels: catKeys,
+      datasets:[{data: catRevs, backgroundColor: catKeys.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:2, hoverBorderWidth:0, hoverOffset:4}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      cutout:'60%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw) + ' (' + (totalCat>0?Math.round(ctx.raw/totalCat*100):0) + '%)'}}
+      }
+    }
+  });
+
+  const hourData = RAW.byHour.map(h => ({hour:h.hour, revenue: Math.round(h.revenue * m)}));
+  const maxHourRev = Math.max(...hourData.map(h=>h.revenue));
+  mkChart('cHour', {
+    type:'bar',
+    data:{
+      labels: hourData.map(h => h.hour.toString().padStart(2,'0') + ':00'),
+      datasets:[{
+        label:'إيراد',
+        data: hourData.map(h=>h.revenue),
+        backgroundColor: hourData.map(h => h.revenue >= maxHourRev*0.9 ? '#eda100' : '#2a78d6'),
+        borderRadius:2,
+        borderSkipped:'bottom'
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label: ctx => ' ' + fmtK(ctx.raw)}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:tickColor,font:{size:9},maxRotation:45,autoSkip:false},border:{color:'transparent'}},
+        y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:9},callback:v=>fmtK(v)},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+update();
+</script>
